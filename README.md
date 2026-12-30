@@ -1,28 +1,74 @@
-# Jekyll::Pagefind::Search
+# Jekyll Pagefind Search plugin
 
-TODO: Delete this and the text below, and describe your gem
+[![Ruby](https://github.com/bangseongbeom/jekyll-pagefind-search/actions/workflows/main.yml/badge.svg)](https://github.com/bangseongbeom/jekyll-pagefind-search/actions/workflows/main.yml)
+[![Ruby Code Style](https://img.shields.io/badge/code_style-standard-brightgreen.svg)](https://github.com/standardrb/standard)
+[![Gem Version](https://badge.fury.io/rb/jekyll-pagefind-search.svg)](https://badge.fury.io/rb/jekyll-pagefind-search)
 
-Welcome to your new gem! In this directory, you'll find the files you need to be able to package up your Ruby library into a gem. Put your Ruby code in the file `lib/jekyll/pagefind/search`. To experiment with that code, run `bin/console` for an interactive prompt.
+A Jekyll plugin that makes your site searchable with Pagefind.
+
+Indexes the rendered HTML of every page, post and collection document with [Pagefind](https://pagefind.app/) and adds a `pagefind_url` Liquid filter that links to the files Pagefind generates.
 
 ## Installation
 
-TODO: Replace `UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG` with your gem name right after releasing it to RubyGems.org. Please do not do it earlier due to security reasons. Alternatively, replace this section with instructions to install your gem from git if you don't plan to release to RubyGems.org.
+Add the gem to your site's `Gemfile`:
 
-Install the gem and add to the application's Gemfile by executing:
-
-```bash
-bundle add UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
+```ruby
+group :jekyll_plugins do
+  gem "jekyll-pagefind-search"
+end
 ```
 
-If bundler is not being used to manage dependencies, install the gem by executing:
+Then add it to the plugins in your site's `_config.yml`:
 
-```bash
-gem install UPDATE_WITH_YOUR_GEM_NAME_IMMEDIATELY_AFTER_RELEASE_TO_RUBYGEMS_ORG
+```yaml
+plugins:
+  - jekyll-pagefind-search
 ```
 
 ## Usage
 
-TODO: Write usage instructions here
+Build your site as usual. After Jekyll writes the site, the plugin hands each rendered page to Pagefind, which writes the search index and the JavaScript and CSS for the search UI into the `pagefind` directory of the built site. The [Pagefind](https://github.com/bangseongbeom/pagefind-ruby) gem ships the Pagefind binary, so there is no Node.js to install and no `pagefind` command to run.
+
+To link to one of these files from a layout, pass its name through the `pagefind_url` filter. For example, to load Pagefind's [Component UI](https://pagefind.app/docs/components/) in the `<head>`:
+
+```liquid
+<link rel="stylesheet" href="{{ 'pagefind-component-ui.css' | pagefind_url }}">
+<script src="{{ 'pagefind-component-ui.js' | pagefind_url }}" defer></script>
+```
+
+To show a search button that opens a search modal:
+
+```html
+<pagefind-modal-trigger></pagefind-modal-trigger>
+<pagefind-modal></pagefind-modal>
+```
+
+Every page, post and collection document that Jekyll writes as HTML is indexed. The following are not indexed:
+
+- Pages, posts and collection documents with `pagefind: false` in their front matter
+- Pages whose output is not HTML, such as `feed.xml`
+- Documents in collections with `output: false`
+- Static files, such as HTML files without front matter
+- Pages without an `<html>` element, such as pages rendered without a layout, which Pagefind itself ignores
+
+To choose what is indexed within a page, use Pagefind's own attributes in your layouts, such as [`data-pagefind-body`](https://pagefind.app/docs/indexing/).
+
+To configure the plugin, add `pagefind` to your site's `_config.yml`:
+
+```yaml
+pagefind:
+  output_subdir: assets/search
+  exclude_selectors:
+    - .post-meta
+```
+
+`output_subdir` is the directory within the built site that Pagefind writes to, `pagefind` by default. `pagefind_url` follows it. Every other key is passed as it is to [`Pagefind::Index.open`](https://github.com/bangseongbeom/pagefind-ruby#pagefindindex), which documents the options it takes, and a key it does not know fails the build.
+
+If your site sets `baseurl`, `pagefind_url` includes it. The URLs in the search index leave it out, because Pagefind adds it to the links of search results itself. Pagefind works it out from the location of the default `pagefind` directory, so if you change `output_subdir`, tell Pagefind the base URL yourself, on the pages that have the search modal:
+
+```liquid
+<pagefind-config base-url="{{ '/' | relative_url }}"></pagefind-config>
+```
 
 ## Development
 
@@ -40,4 +86,4 @@ The gem is available as open source under the terms of the [MIT License](https:/
 
 ## Code of Conduct
 
-Everyone interacting in the Jekyll::Pagefind::Search project's codebases, issue trackers, chat rooms and mailing lists is expected to follow the [code of conduct](https://github.com/bangseongbeom/jekyll-pagefind-search/blob/main/CODE_OF_CONDUCT.md).
+Everyone interacting in the Jekyll Pagefind Search plugin's codebases, issue trackers, chat rooms and mailing lists is expected to follow the [code of conduct](https://github.com/bangseongbeom/jekyll-pagefind-search/blob/main/CODE_OF_CONDUCT.md).
